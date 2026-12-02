@@ -284,9 +284,14 @@ export function App() {
     setUpdatingId(order.id);
     setErrorMessage(null);
 
+    const payload: Partial<OrderInput> = {
+      trang_thai: newStatus,
+      ...(newStatus === 'đã giao' ? { ngay_giao: getTodayISO() } : {}),
+    };
+
     const { data, error } = await supabase
       .from(ORDERS_TABLE)
-      .update({ trang_thai: newStatus })
+      .update(payload)
       .eq('id', order.id)
       .select()
       .single();
