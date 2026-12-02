@@ -112,6 +112,21 @@ export function calculateOrderPrice(
   return (order.so_luong || 0) * getUnitPrice(order.phan_loai || '');
 }
 
+export const TAX_RATE = 0.1;
+
+export function calculateOrderTax(
+  order: Pick<Order, 'phan_loai' | 'so_luong'>
+): number {
+  return Math.round(calculateOrderPrice(order) * TAX_RATE);
+}
+
+export function calculateOrderNetPrice(
+  order: Pick<Order, 'phan_loai' | 'so_luong'>
+): number {
+  const gross = calculateOrderPrice(order);
+  return gross - Math.round(gross * TAX_RATE);
+}
+
 export function formatCurrencyVN(amount: number): string {
   return `${amount.toLocaleString('vi-VN')} đ`;
 }

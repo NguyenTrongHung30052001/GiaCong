@@ -2,7 +2,9 @@ import { AlertCircle, Clock, Edit2, Trash2 } from 'lucide-react';
 import {
   type Order,
   STATUS_CONFIG,
+  calculateOrderNetPrice,
   calculateOrderPrice,
+  calculateOrderTax,
   formatCurrencyVN,
   formatDateVN,
   getUnitPrice,
@@ -44,8 +46,10 @@ export function OrdersTable({ orders, onEdit, onDelete }: OrdersTableProps) {
   }
 
   const totalQty = orders.reduce((sum, o) => sum + (o.so_luong || 0), 0);
-  const totalAmount = orders.reduce(
-    (sum, o) => sum + calculateOrderPrice(o),
+  const totalGross = orders.reduce((sum, o) => sum + calculateOrderPrice(o), 0);
+  const totalTax = orders.reduce((sum, o) => sum + calculateOrderTax(o), 0);
+  const totalNet = orders.reduce(
+    (sum, o) => sum + calculateOrderNetPrice(o),
     0
   );
 
@@ -61,7 +65,8 @@ export function OrdersTable({ orders, onEdit, onDelete }: OrdersTableProps) {
                 <th className="px-4 py-3.5">Ngày giao</th>
                 <th className="px-4 py-3.5">Phân loại</th>
                 <th className="px-4 py-3.5 text-right">Số lượng</th>
-                <th className="px-4 py-3.5 text-right">Giá tiền</th>
+                <th className="px-4 py-3.5 text-right">Doanh thu (ban đầu)</th>
+                <th className="px-4 py-3.5 text-right">Sau thuế (-10%)</th>
                 <th className="px-4 py-3.5">Trạng thái</th>
                 <th className="px-4 py-3.5">Ghi chú</th>
                 <th className="px-4 py-3.5 text-right">Thao tác</th>
@@ -73,7 +78,9 @@ export function OrdersTable({ orders, onEdit, onDelete }: OrdersTableProps) {
                 const dueToday = isDueToday(order);
                 const statusCfg = STATUS_CONFIG[order.trang_thai];
                 const unitPrice = getUnitPrice(order.phan_loai);
-                const amount = calculateOrderPrice(order);
+                const gross = calculateOrderPrice(order);
+                const tax = calculateOrderTax(order);
+                const net = calculateOrderNetPrice(order);
 
                 return (
                   <tr
@@ -134,11 +141,19 @@ export function OrdersTable({ orders, onEdit, onDelete }: OrdersTableProps) {
                       className="whitespace-nowrap px-4 py-3.5 text-right tabular-nums"
                       title={`Đơn giá: ${unitPrice.toLocaleString('vi-VN')} đ`}
                     >
-                      <span className="font-semibold text-indigo-600">
-                        {formatCurrencyVN(amount)}
+                      <span className="font-medium text-slate-700">
+                        {formatCurrencyVN(gross)}
                       </span>
                       <span className="block text-[11px] text-slate-400">
                         ×{unitPrice}đ
+                      </span>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3.5 text-right tabular-nums">
+                      <span className="font-semibold text-indigo-600">
+                        {formatCurrencyVN(net)}
+                      </span>
+                      <span className="block text-[11px] text-rose-500/80">
+                        -{formatCurrencyVN(tax)}
                       </span>
                     </td>
                     <td className="whitespace-nowrap px-4 py-3.5">
@@ -198,8 +213,16 @@ export function OrdersTable({ orders, onEdit, onDelete }: OrdersTableProps) {
                 <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">
                   {totalQty.toLocaleString('vi-VN')}
                 </td>
-                <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-indigo-600">
-                  {formatCurrencyVN(totalAmount)}
+                <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-700">
+                  {formatCurrencyVN(totalGross)}
+                </td>
+                <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">
+                  <span className="text-indigo-600">
+                    {formatCurrencyVN(totalNet)}
+                  </span>
+                  <span className="block text-[11px] font-normal text-rose-500/80">
+                    -{formatCurrencyVN(totalTax)}
+                  </span>
                 </td>
                 <td colSpan={3} />
               </tr>
@@ -215,7 +238,9 @@ export function OrdersTable({ orders, onEdit, onDelete }: OrdersTableProps) {
           const dueToday = isDueToday(order);
           const statusCfg = STATUS_CONFIG[order.trang_thai];
           const unitPrice = getUnitPrice(order.phan_loai);
-          const amount = calculateOrderPrice(order);
+          const gross = calculateOrderPrice(order);
+          const tax = calculateOrderTax(order);
+          const net = calculateOrderNetPrice(order);
 
           return (
             <div
@@ -259,18 +284,31 @@ export function OrdersTable({ orders, onEdit, onDelete }: OrdersTableProps) {
                 </span>
               </div>
 
-              <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl bg-slate-50/90 p-3 text-xs">
+              <div className="mt-3 grid grid-cols-3 gap-2 rounded-xl bg-slate-50/90 p-3 text-xs">
                 <div>
                   <span className="text-slate-400">Số lượng</span>
                   <p className="mt-0.5 text-sm font-bold text-slate-800 tabular-nums">
                     {order.so_luong.toLocaleString('vi-VN')}
                   </p>
+                  <span className="text-[10px] text-slate-400">
+                    ×{unitPrice}đ
+                  </span>
                 </div>
                 <div className="text-right">
-                  <span className="text-slate-400">Giá tiền (×{unitPrice}đ)</span>
-                  <p className="mt-0.5 text-sm font-bold text-indigo-600 tabular-nums">
-                    {formatCurrencyVN(amount)}
+                  <span className="text-slate-400">Doanh thu</span>
+                  <p className="mt-0.5 text-sm font-semibold text-slate-700 tabular-nums">
+                    {formatCurrencyVN(gross)}
                   </p>
+                  <span className="text-[10px] text-rose-500/80">
+                    -{formatCurrencyVN(tax)}
+                  </span>
+                </div>
+                <div className="text-right">
+                  <span className="text-slate-400">Sau thuế</span>
+                  <p className="mt-0.5 text-sm font-bold text-indigo-600 tabular-nums">
+                    {formatCurrencyVN(net)}
+                  </p>
+                  <span className="text-[10px] text-slate-400">-10%</span>
                 </div>
               </div>
 

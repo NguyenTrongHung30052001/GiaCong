@@ -19,6 +19,7 @@ import {
   type OrderInput,
   type OrderStatus,
   STATUS_CONFIG,
+  calculateOrderNetPrice,
   calculateOrderPrice,
   formatCurrencyVN,
   formatDateVN,
@@ -178,6 +179,11 @@ export function App() {
 
   const filteredTotalAmount = useMemo(
     () => filteredOrders.reduce((sum, o) => sum + calculateOrderPrice(o), 0),
+    [filteredOrders]
+  );
+
+  const filteredTotalNetAmount = useMemo(
+    () => filteredOrders.reduce((sum, o) => sum + calculateOrderNetPrice(o), 0),
     [filteredOrders]
   );
 
@@ -511,19 +517,26 @@ export function App() {
                 )}
               </div>
 
-              <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-indigo-200 bg-indigo-50/90 px-3.5 py-1.5 text-xs shadow-2xs">
-                <span className="rounded-full bg-indigo-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+              <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-indigo-200/80 bg-indigo-50/80 px-3.5 py-1.5 text-xs shadow-2xs">
+                <span className="rounded-full bg-indigo-500/90 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
                   Total
                 </span>
                 <span className="font-medium text-slate-600">
                   SL:{' '}
-                  <strong className="text-slate-900 tabular-nums">
+                  <strong className="text-slate-800 tabular-nums">
                     {filteredTotalQty.toLocaleString('vi-VN')}
                   </strong>
                 </span>
                 <span className="text-slate-300">|</span>
+                <span className="font-medium text-slate-600">
+                  Ban đầu:{' '}
+                  <strong className="text-slate-800 tabular-nums">
+                    {formatCurrencyVN(filteredTotalAmount)}
+                  </strong>
+                </span>
+                <span className="text-slate-300">|</span>
                 <span className="font-bold text-indigo-700 tabular-nums">
-                  {formatCurrencyVN(filteredTotalAmount)}
+                  Sau thuế (-10%): {formatCurrencyVN(filteredTotalNetAmount)}
                 </span>
               </div>
             </div>
