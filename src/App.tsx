@@ -1,15 +1,11 @@
 import {
   Calendar,
-  Download,
   Filter,
   Plus,
-  RefreshCw,
   Search,
-  Upload,
   X,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ImportModal } from './components/ImportModal';
 import { OrderFormModal } from './components/OrderFormModal';
 import { OrdersTable } from './components/OrdersTable';
 import { SetupGuide } from './components/SetupGuide';
@@ -25,8 +21,6 @@ import {
   formatCurrencyVN,
   formatDateVN,
   getTodayISO,
-  getUnitPrice,
-  isOverdue,
 } from './types/order';
 
 type SortOption =
@@ -63,9 +57,6 @@ export function App() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedStatus, setSelectedStatus] = useState<
-    OrderStatus | 'all' | 'overdue'
-  >('all');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [sortBy, setSortBy] = useState<SortOption>('ngay_nhan_desc');
 
@@ -74,10 +65,8 @@ export function App() {
   const [dateTo, setDateTo] = useState('');
 
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [editingOrder, setEditingOrder] = useState<Order | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isImporting, setIsImporting] = useState(false);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
   const fetchOrders = useCallback(async () => {
@@ -123,12 +112,6 @@ export function App() {
     const q = searchQuery.trim().toLowerCase();
 
     const list = orders.filter((order) => {
-      if (selectedStatus === 'overdue') {
-        if (!isOverdue(order)) return false;
-      } else if (selectedStatus !== 'all') {
-        if (order.trang_thai !== selectedStatus) return false;
-      }
-
       if (selectedCategory !== 'all' && order.phan_loai !== selectedCategory) {
         return false;
       }
@@ -172,7 +155,6 @@ export function App() {
     });
   }, [
     orders,
-    selectedStatus,
     selectedCategory,
     dateField,
     dateFrom,
@@ -192,7 +174,6 @@ export function App() {
   );
 
   const hasActiveFilters =
-    selectedStatus !== 'all' ||
     selectedCategory !== 'all' ||
     Boolean(searchQuery) ||
     Boolean(dateFrom) ||
@@ -327,50 +308,6 @@ export function App() {
     setOrders((prev) => prev.filter((item) => item.id !== order.id));
   };
 
-  const handleExportCSV = () => {
-    const headers = [
-      'Ngày nhận',
-      'Ngày giao',
-      'Phân loại',
-      'Số lượng',
-      'Đơn giá',
-      'Giá tiền',
-      'Trạng thái',
-      'Ghi chú',
-    ];
-    const escapeCSV = (val: string | number | null) => {
-      const s = String(val ?? '');
-      if (s.includes(',') || s.includes('"') || s.includes('\n')) {
-        return `"${s.replace(/"/g, '""')}"`;
-      }
-      return s;
-    };
-
-    const rows = filteredOrders.map((o) =>
-      [
-        formatDateVN(o.ngay_nhan),
-        formatDateVN(o.ngay_giao),
-        o.phan_loai,
-        o.so_luong,
-        getUnitPrice(o.phan_loai),
-        calculateOrderPrice(o),
-        STATUS_CONFIG[o.trang_thai].label,
-        o.ghi_chu || '',
-      ]
-        .map(escapeCSV)
-        .join(',')
-    );
-
-    const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `don-hang-gia-cong-${new Date().toISOString().slice(0, 10)}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
-  };
-
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-100/80 via-slate-50 to-slate-50">
       {/* Header */}
@@ -392,47 +329,12 @@ export function App() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => void fetchOrders()}
-              disabled={loading}
-              title="Làm mới dữ liệu"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 shadow-2xs transition hover:bg-slate-50 disabled:opacity-50 sm:text-sm"
-            >
-              <RefreshCw
-                className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`}
-              />
-              <span className="hidden sm:inline">Làm mới</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setIsImportModalOpen(true)}
-              disabled={needsSetup}
-              title="Nhập dữ liệu cũ từ file Excel (.xlsx)"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 shadow-2xs transition hover:bg-slate-50 disabled:opacity-50 sm:text-sm"
-            >
-              <Upload className="h-4 w-4" />
-              <span>Nhập Excel</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleExportCSV}
-              disabled={filteredOrders.length === 0}
-              title="Xuất file CSV"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 shadow-2xs transition hover:bg-slate-50 disabled:opacity-50 sm:text-sm"
-            >
-              <Download className="h-4 w-4" />
-              <span className="hidden sm:inline">Xuất CSV</span>
-            </button>
-
+          <div className="flex items-center">
             <button
               type="button"
               onClick={handleOpenCreate}
               disabled={needsSetup}
-              className="ml-auto inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:opacity-50 sm:ml-0 sm:px-4 sm:text-sm"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:opacity-50 sm:px-4 sm:text-sm"
             >
               <Plus className="h-4 w-4" />
               Thêm đơn hàng
@@ -453,11 +355,7 @@ export function App() {
           <SetupGuide onRetry={() => void fetchOrders()} />
         ) : (
           <>
-            <StatusStats
-              orders={orders}
-              selectedStatus={selectedStatus}
-              onSelectStatus={setSelectedStatus}
-            />
+            <StatusStats orders={orders} />
 
             {/* Filter & Search Toolbar */}
             <div className="space-y-3 rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs sm:p-4">
@@ -589,7 +487,6 @@ export function App() {
                   <button
                     type="button"
                     onClick={() => {
-                      setSelectedStatus('all');
                       setSelectedCategory('all');
                       setSearchQuery('');
                       setDateFrom('');
@@ -646,31 +543,6 @@ export function App() {
           setEditingOrder(null);
         }}
         onSubmit={handleSaveOrder}
-      />
-
-      <ImportModal
-        isOpen={isImportModalOpen}
-        isImporting={isImporting}
-        onClose={() => setIsImportModalOpen(false)}
-        onImport={async (rows) => {
-          setIsImporting(true);
-          setErrorMessage(null);
-
-          const { data, error } = await supabase
-            .from(ORDERS_TABLE)
-            .insert(rows)
-            .select();
-
-          if (error) {
-            setErrorMessage(`Không thể nhập dữ liệu: ${error.message}`);
-            setIsImporting(false);
-            return;
-          }
-
-          setOrders((prev) => [...((data as Order[]) || []), ...prev]);
-          setIsImporting(false);
-          setIsImportModalOpen(false);
-        }}
       />
     </div>
   );
