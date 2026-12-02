@@ -1,10 +1,9 @@
-import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
 import { Camera, ImagePlus, QrCode, RefreshCw, X } from 'lucide-react';
+import QrScanner from 'qr-scanner';
 import {
   type ChangeEvent,
   type FormEvent,
   useEffect,
-  useId,
   useRef,
   useState,
 } from 'react';
@@ -26,8 +25,8 @@ export function QrScannerModal({
   onClose,
   onDetected,
 }: QrScannerModalProps) {
-  const regionId = useId().replace(/:/g, '_');
-  const scannerRef = useRef<Html5Qrcode | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const scannerRef = useRef<QrScanner | null>(null);
   const onDetectedRef = useRef(onDetected);
   onDetectedRef.current = onDetected;
 
@@ -38,81 +37,22 @@ export function QrScannerModal({
   const [parseError, setParseError] = useState<string | null>(null);
   const [isStarting, setIsStarting] = useState(false);
 
-  // Load camera list when modal opens
-  useEffect(() => {
-    if (!isOpen) return;
-    let active = true;
-
-    Html5Qrcode.getCameras()
-      .then((devices) => {
-        if (!active || devices.length === 0) return;
-        const mapped = devices.map((d, idx) => ({
-          id: d.id,
-          label: d.label || `Camera ${idx + 1}`,
-        }));
-        setCameras(mapped);
-
-        // Prefer rear/back/environment camera on mobile
-        const rear = mapped.find((c) =>
-          /back|rear|environment|sau/i.test(c.label)
-        );
-        setSelectedCameraId((prev) => prev || rear?.id || mapped[0].id);
-      })
-      .catch(() => {
-        // Fallback to facingMode: environment
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [isOpen]);
-
-  // Start/stop scanner with strict async cleanup (safe in React StrictMode)
   useEffect(() => {
     if (!isOpen) return;
 
     let isMounted = true;
-    let startPromise: Promise<null> | null = null;
+    const videoEl = videoRef.current;
+    if (!videoEl) return;
+
     setCameraError(null);
     setParseError(null);
     setIsStarting(true);
 
-    const stopAndClear = async (instance: Html5Qrcode | null) => {
-      if (!instance) return;
-      try {
-        if (instance.isScanning) {
-          await instance.stop();
-        }
-      } catch {
-        // ignore stop errors
-      }
-      try {
-        instance.clear();
-      } catch {
-        // ignore clear errors
-      }
-    };
-
-    const init = async () => {
-      // Wait a tick for DOM container to be ready
-      await new Promise((r) => setTimeout(r, 80));
-      if (!isMounted) return;
-
-      const scanner = new Html5Qrcode(regionId, {
-        formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
-        experimentalFeatures: {
-          useBarCodeDetectorIfSupported: true,
-        },
-        verbose: false,
-      });
-      scannerRef.current = scanner;
-
-      const cameraConfig: string | MediaTrackConstraints = selectedCameraId
-        ? selectedCameraId
-        : { facingMode: 'environment' };
-
-      const handleSuccess = (decodedText: string) => {
+    const scanner = new QrScanner(
+      videoEl,
+      (result) => {
         if (!isMounted) return;
+        const decodedText = result.data;
         const category = extractCategoryFromQr(decodedText);
         if (!category) {
           setParseError(
@@ -121,55 +61,90 @@ export function QrScannerModal({
           return;
         }
         isMounted = false;
-        void stopAndClear(scanner).finally(() => {
-          onDetectedRef.current(category, decodedText);
-        });
-      };
-
-      try {
-        startPromise = scanner.start(
-          cameraConfig,
-          {
-            fps: 15,
-            // Không giới hạn qrbox để quét toàn khung hình camera
-            disableFlip: false,
-          },
-          handleSuccess,
-          () => {
-            // ignore frame misses
-          }
-        );
-        await startPromise;
-        if (isMounted) {
-          setIsStarting(false);
-        } else {
-          await stopAndClear(scanner);
-        }
-      } catch (err) {
-        if (isMounted) {
-          setIsStarting(false);
-          const msg =
-            err instanceof Error ? err.message : 'Không thể mở camera';
-          setCameraError(
-            `Không thể mở camera (${msg}). Bạn có thể dùng "Chụp / Chọn ảnh QR" hoặc dán chuỗi QR bên dưới.`
-          );
-        }
+        scanner.stop();
+        onDetectedRef.current(category, decodedText);
+      },
+      {
+        preferredCamera: 'environment',
+        highlightScanRegion: true,
+        highlightCodeOutline: true,
+        maxScansPerSecond: 15,
+        // Giữ độ phân giải cao (1000px) & quét toàn khung hình để đọc tốt QR nhiều chi tiết
+        calculateScanRegion: (video) => {
+          const size = Math.min(video.videoWidth, video.videoHeight) || 640;
+          return {
+            x: Math.round((video.videoWidth - size) / 2),
+            y: Math.round((video.videoHeight - size) / 2),
+            width: size,
+            height: size,
+            downScaledWidth: 1000,
+            downScaledHeight: 1000,
+          };
+        },
       }
-    };
+    );
 
-    void init();
+    scannerRef.current = scanner;
+
+    scanner
+      .start()
+      .then(async () => {
+        if (!isMounted) {
+          scanner.stop();
+          scanner.destroy();
+          return;
+        }
+        setIsStarting(false);
+
+        try {
+          const list = await QrScanner.listCameras(true);
+          if (!isMounted || list.length === 0) return;
+          const mapped = list.map((c, idx) => ({
+            id: c.id,
+            label: c.label || `Camera ${idx + 1}`,
+          }));
+          setCameras(mapped);
+
+          const rear = mapped.find((c) =>
+            /back|rear|environment|sau/i.test(c.label)
+          );
+          const defaultId = rear?.id || mapped[0].id;
+          setSelectedCameraId(defaultId);
+          if (defaultId) {
+            await scanner.setCamera(defaultId);
+          }
+        } catch {
+          // ignore camera list errors
+        }
+      })
+      .catch((err) => {
+        if (!isMounted) return;
+        setIsStarting(false);
+        const msg =
+          err instanceof Error ? err.message : 'Không thể mở camera';
+        setCameraError(
+          `Không thể mở camera (${msg}). Bạn có thể dùng "Chụp / Chọn ảnh QR" hoặc dán chuỗi QR bên dưới.`
+        );
+      });
 
     return () => {
       isMounted = false;
-      const instance = scannerRef.current;
       scannerRef.current = null;
-      if (startPromise) {
-        void startPromise.finally(() => stopAndClear(instance));
-      } else {
-        void stopAndClear(instance);
-      }
+      scanner.stop();
+      scanner.destroy();
     };
-  }, [isOpen, regionId, selectedCameraId]);
+  }, [isOpen]);
+
+  const handleCameraChange = async (id: string) => {
+    setSelectedCameraId(id);
+    if (scannerRef.current && id) {
+      try {
+        await scannerRef.current.setCamera(id);
+      } catch {
+        // ignore switch error
+      }
+    }
+  };
 
   if (!isOpen) return null;
 
@@ -180,14 +155,10 @@ export function QrScannerModal({
 
     setParseError(null);
     try {
-      const tempScanner =
-        scannerRef.current ||
-        new Html5Qrcode(regionId, {
-          formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
-          verbose: false,
-        });
-
-      const decodedText = await tempScanner.scanFile(file, false);
+      const result = await QrScanner.scanImage(file, {
+        returnDetailedScanResult: true,
+      });
+      const decodedText = result.data;
       const category = extractCategoryFromQr(decodedText);
       if (!category) {
         setParseError(
@@ -252,7 +223,7 @@ export function QrScannerModal({
               <RefreshCw className="h-3.5 w-3.5 shrink-0 text-slate-400" />
               <select
                 value={selectedCameraId}
-                onChange={(e) => setSelectedCameraId(e.target.value)}
+                onChange={(e) => void handleCameraChange(e.target.value)}
                 aria-label="Chọn camera"
                 className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-700 focus:border-indigo-500 focus:outline-none"
               >
@@ -272,7 +243,12 @@ export function QrScannerModal({
             </div>
           ) : (
             <div className="relative overflow-hidden rounded-xl border border-slate-200 bg-slate-950">
-              <div id={regionId} className="min-h-[240px] w-full" />
+              <video
+                ref={videoRef}
+                playsInline
+                muted
+                className="h-72 w-full object-cover"
+              />
               {isStarting && (
                 <div className="absolute inset-0 flex items-center justify-center bg-slate-950/70 text-xs text-white">
                   Đang khởi động camera...
