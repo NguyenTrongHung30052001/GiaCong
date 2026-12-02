@@ -4,7 +4,10 @@ import {
   type Order,
   type OrderStatus,
   STATUS_CONFIG,
+  calculateOrderPrice,
+  formatCurrencyVN,
   formatDateVN,
+  getUnitPrice,
   isDueToday,
   isOverdue,
 } from '../types/order';
@@ -26,8 +29,8 @@ export function OrdersTable({
 }: OrdersTableProps) {
   if (orders.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-slate-300 bg-white p-12 text-center">
-        <p className="text-base font-medium text-slate-700">
+      <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center shadow-xs">
+        <p className="text-base font-semibold text-slate-700">
           Không có đơn hàng nào phù hợp
         </p>
         <p className="mt-1 text-sm text-slate-500">
@@ -37,18 +40,25 @@ export function OrdersTable({
     );
   }
 
+  const totalQty = orders.reduce((sum, o) => sum + (o.so_luong || 0), 0);
+  const totalAmount = orders.reduce(
+    (sum, o) => sum + calculateOrderPrice(o),
+    0
+  );
+
   return (
     <>
       {/* Desktop Table */}
-      <div className="hidden overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs md:block">
+      <div className="hidden overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs md:block">
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-sm">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <tr className="border-b border-slate-200 bg-slate-50/90 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                 <th className="px-4 py-3.5">Ngày nhận</th>
                 <th className="px-4 py-3.5">Ngày giao</th>
                 <th className="px-4 py-3.5">Phân loại</th>
                 <th className="px-4 py-3.5 text-right">Số lượng</th>
+                <th className="px-4 py-3.5 text-right">Giá tiền</th>
                 <th className="px-4 py-3.5">Trạng thái</th>
                 <th className="px-4 py-3.5">Ghi chú</th>
                 <th className="px-4 py-3.5 text-right">Thao tác</th>
@@ -60,6 +70,8 @@ export function OrdersTable({
                 const dueToday = isDueToday(order);
                 const statusCfg = STATUS_CONFIG[order.trang_thai];
                 const isUpdating = updatingId === order.id;
+                const unitPrice = getUnitPrice(order.phan_loai);
+                const amount = calculateOrderPrice(order);
 
                 return (
                   <tr
@@ -87,7 +99,7 @@ export function OrdersTable({
                         {overdue && (
                           <span
                             title="Quá hạn giao"
-                            className="inline-flex items-center gap-0.5 rounded bg-rose-100 px-1.5 py-0.5 text-[11px] font-medium text-rose-700"
+                            className="inline-flex items-center gap-0.5 rounded-md bg-rose-100 px-1.5 py-0.5 text-[11px] font-medium text-rose-700"
                           >
                             <AlertCircle className="h-3 w-3" />
                             Trễ
@@ -96,7 +108,7 @@ export function OrdersTable({
                         {dueToday && (
                           <span
                             title="Hạn giao hôm nay"
-                            className="inline-flex items-center gap-0.5 rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-700"
+                            className="inline-flex items-center gap-0.5 rounded-md bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-700"
                           >
                             <Clock className="h-3 w-3" />
                             Hôm nay
@@ -105,12 +117,23 @@ export function OrdersTable({
                       </div>
                     </td>
                     <td className="px-4 py-3.5">
-                      <span className="inline-flex items-center rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-800">
+                      <span className="inline-flex items-center rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-800">
                         {order.phan_loai}
                       </span>
                     </td>
                     <td className="whitespace-nowrap px-4 py-3.5 text-right font-semibold tabular-nums text-slate-900">
                       {order.so_luong.toLocaleString('vi-VN')}
+                    </td>
+                    <td
+                      className="whitespace-nowrap px-4 py-3.5 text-right tabular-nums"
+                      title={`Đơn giá: ${unitPrice.toLocaleString('vi-VN')} đ`}
+                    >
+                      <span className="font-semibold text-indigo-700">
+                        {formatCurrencyVN(amount)}
+                      </span>
+                      <span className="block text-[11px] text-slate-400">
+                        ×{unitPrice}đ
+                      </span>
                     </td>
                     <td className="whitespace-nowrap px-4 py-3.5">
                       <select
@@ -164,6 +187,25 @@ export function OrdersTable({
                 );
               })}
             </tbody>
+            <tfoot>
+              <tr className="border-t border-slate-200 bg-slate-50/90 font-semibold text-slate-900">
+                <td colSpan={3} className="px-4 py-3 text-xs uppercase tracking-wider text-slate-500">
+                  <span className="inline-flex items-center gap-2">
+                    <span className="rounded-full bg-indigo-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                      Total
+                    </span>
+                    Tổng cộng ({orders.length} đơn)
+                  </span>
+                </td>
+                <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">
+                  {totalQty.toLocaleString('vi-VN')}
+                </td>
+                <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-indigo-700">
+                  {formatCurrencyVN(totalAmount)}
+                </td>
+                <td colSpan={3} />
+              </tr>
+            </tfoot>
           </table>
         </div>
       </div>
@@ -175,23 +217,35 @@ export function OrdersTable({
           const dueToday = isDueToday(order);
           const statusCfg = STATUS_CONFIG[order.trang_thai];
           const isUpdating = updatingId === order.id;
+          const unitPrice = getUnitPrice(order.phan_loai);
+          const amount = calculateOrderPrice(order);
 
           return (
             <div
               key={order.id}
-              className={`rounded-xl border border-l-4 bg-white p-4 shadow-xs ${
+              className={`rounded-2xl border border-l-4 bg-white p-4 shadow-xs ${
                 statusCfg.cardBorderClass
-              } ${overdue ? 'border-rose-200 bg-rose-50/20' : 'border-slate-200'}`}
+              } ${overdue ? 'border-rose-200 bg-rose-50/20' : 'border-slate-200/90'}`}
             >
               <div className="flex items-start justify-between gap-2">
-                <div>
-                  <span className="inline-flex items-center rounded-md bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-800">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-800">
                     {order.phan_loai}
                   </span>
-                  <p className="mt-1.5 text-sm font-semibold text-slate-900">
-                    Số lượng: {order.so_luong.toLocaleString('vi-VN')}
-                  </p>
+                  {overdue && (
+                    <span className="inline-flex items-center gap-0.5 rounded-md bg-rose-100 px-1.5 py-0.5 text-[11px] font-medium text-rose-700">
+                      <AlertCircle className="h-3 w-3" />
+                      Trễ
+                    </span>
+                  )}
+                  {dueToday && (
+                    <span className="inline-flex items-center gap-0.5 rounded-md bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-700">
+                      <Clock className="h-3 w-3" />
+                      Hôm nay
+                    </span>
+                  )}
                 </div>
+
                 <select
                   value={order.trang_thai}
                   disabled={isUpdating}
@@ -212,6 +266,21 @@ export function OrdersTable({
                 </select>
               </div>
 
+              <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-3 text-xs">
+                <div>
+                  <span className="text-slate-400">Số lượng</span>
+                  <p className="mt-0.5 text-sm font-bold text-slate-900 tabular-nums">
+                    {order.so_luong.toLocaleString('vi-VN')}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <span className="text-slate-400">Giá tiền (×{unitPrice}đ)</span>
+                  <p className="mt-0.5 text-sm font-bold text-indigo-700 tabular-nums">
+                    {formatCurrencyVN(amount)}
+                  </p>
+                </div>
+              </div>
+
               <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-slate-600">
                 <div>
                   <span className="text-slate-400">Ngày nhận: </span>
@@ -219,7 +288,7 @@ export function OrdersTable({
                     {formatDateVN(order.ngay_nhan)}
                   </span>
                 </div>
-                <div>
+                <div className="text-right">
                   <span className="text-slate-400">Ngày giao: </span>
                   <span
                     className={
@@ -236,7 +305,7 @@ export function OrdersTable({
               </div>
 
               {order.ghi_chu && (
-                <p className="mt-2.5 rounded-lg bg-slate-50 p-2.5 text-xs text-slate-600">
+                <p className="mt-2.5 rounded-xl bg-slate-50 p-2.5 text-xs text-slate-600">
                   {order.ghi_chu}
                 </p>
               )}
@@ -245,7 +314,7 @@ export function OrdersTable({
                 <button
                   type="button"
                   onClick={() => onEdit(order)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
                 >
                   <Edit2 className="h-3.5 w-3.5" />
                   Sửa
@@ -253,7 +322,7 @@ export function OrdersTable({
                 <button
                   type="button"
                   onClick={() => onDelete(order)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-2.5 py-1 text-xs font-medium text-rose-600 hover:bg-rose-50"
+                  className="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-50"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   Xóa

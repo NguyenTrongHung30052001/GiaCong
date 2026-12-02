@@ -1,9 +1,11 @@
-import { AlertTriangle, Layers, Package } from 'lucide-react';
+import { AlertTriangle, Banknote, Layers, Package } from 'lucide-react';
 import {
   ORDER_STATUSES,
   type Order,
   type OrderStatus,
   STATUS_CONFIG,
+  calculateOrderPrice,
+  formatCurrencyVN,
   isOverdue,
 } from '../types/order';
 
@@ -20,43 +22,68 @@ export function StatusStats({
 }: StatusStatsProps) {
   const totalOrders = orders.length;
   const totalQuantity = orders.reduce((sum, o) => sum + (o.so_luong || 0), 0);
+  const totalAmount = orders.reduce(
+    (sum, o) => sum + calculateOrderPrice(o),
+    0
+  );
   const overdueCount = orders.filter(isOverdue).length;
 
   return (
     <div className="space-y-3">
       {/* Top KPI row */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <button
           type="button"
           onClick={() => onSelectStatus('all')}
-          className={`flex items-center justify-between rounded-xl border bg-white p-4 text-left shadow-xs transition hover:border-indigo-300 ${
+          className={`group flex items-center justify-between rounded-2xl border bg-white p-4 text-left shadow-xs transition duration-150 hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-sm ${
             selectedStatus === 'all'
               ? 'border-indigo-500 ring-2 ring-indigo-500/20'
-              : 'border-slate-200'
+              : 'border-slate-200/90'
           }`}
         >
-          <div>
-            <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
               Tổng đơn hàng
             </p>
-            <p className="mt-1 text-2xl font-bold text-slate-900">{totalOrders}</p>
+            <p className="mt-1 text-xl font-bold text-slate-900 sm:text-2xl">
+              {totalOrders}
+            </p>
           </div>
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 transition group-hover:bg-indigo-100">
             <Layers className="h-5 w-5" />
           </div>
         </button>
 
-        <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-          <div>
-            <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
+        <div className="flex items-center justify-between rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
               Tổng số lượng
             </p>
-            <p className="mt-1 text-2xl font-bold text-slate-900">
+            <p className="mt-1 text-xl font-bold text-slate-900 sm:text-2xl">
               {totalQuantity.toLocaleString('vi-VN')}
             </p>
           </div>
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
             <Package className="h-5 w-5" />
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between rounded-2xl border border-indigo-200/80 bg-gradient-to-br from-indigo-50/70 via-white to-white p-4 shadow-xs">
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <span className="inline-flex items-center rounded-full bg-indigo-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+                Total
+              </span>
+              <p className="truncate text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                Tổng tiền
+              </p>
+            </div>
+            <p className="mt-1 truncate text-xl font-bold text-indigo-700 sm:text-2xl">
+              {formatCurrencyVN(totalAmount)}
+            </p>
+          </div>
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-100/80 text-indigo-600">
+            <Banknote className="h-5 w-5" />
           </div>
         </div>
 
@@ -65,18 +92,18 @@ export function StatusStats({
           onClick={() =>
             onSelectStatus(selectedStatus === 'overdue' ? 'all' : 'overdue')
           }
-          className={`flex items-center justify-between rounded-xl border bg-white p-4 text-left shadow-xs transition hover:border-rose-300 ${
+          className={`group flex items-center justify-between rounded-2xl border bg-white p-4 text-left shadow-xs transition duration-150 hover:-translate-y-0.5 hover:border-rose-300 hover:shadow-sm ${
             selectedStatus === 'overdue'
               ? 'border-rose-500 ring-2 ring-rose-500/20'
-              : 'border-slate-200'
+              : 'border-slate-200/90'
           }`}
         >
-          <div>
-            <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
               Quá hạn giao
             </p>
             <p
-              className={`mt-1 text-2xl font-bold ${
+              className={`mt-1 text-xl font-bold sm:text-2xl ${
                 overdueCount > 0 ? 'text-rose-600' : 'text-slate-900'
               }`}
             >
@@ -84,7 +111,7 @@ export function StatusStats({
             </p>
           </div>
           <div
-            className={`flex h-10 w-10 items-center justify-center rounded-lg ${
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
               overdueCount > 0
                 ? 'bg-rose-50 text-rose-600'
                 : 'bg-slate-100 text-slate-400'
@@ -109,12 +136,12 @@ export function StatusStats({
               key={status}
               type="button"
               onClick={() => onSelectStatus(isSelected ? 'all' : status)}
-              className={`flex flex-col justify-between rounded-xl border border-l-4 bg-white p-3 text-left shadow-xs transition hover:shadow-sm ${
+              className={`flex flex-col justify-between rounded-xl border border-l-4 bg-white p-3 text-left shadow-xs transition duration-150 hover:-translate-y-0.5 hover:shadow-sm ${
                 cfg.cardBorderClass
               } ${
                 isSelected
                   ? 'border-indigo-500 ring-2 ring-indigo-500/20'
-                  : 'border-slate-200'
+                  : 'border-slate-200/90'
               }`}
             >
               <div className="flex items-center justify-between gap-1">

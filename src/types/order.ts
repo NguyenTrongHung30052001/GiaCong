@@ -101,3 +101,17 @@ export function isDueToday(order: Order): boolean {
   if (!order.ngay_giao || order.trang_thai === 'đã giao') return false;
   return order.ngay_giao === getTodayISO();
 }
+
+export function getUnitPrice(phanLoai: string): number {
+  return phanLoai.trim() === '2.5' ? 600 : 500;
+}
+
+export function calculateOrderPrice(
+  order: Pick<Order, 'phan_loai' | 'so_luong'>
+): number {
+  return (order.so_luong || 0) * getUnitPrice(order.phan_loai || '');
+}
+
+export function formatCurrencyVN(amount: number): string {
+  return `${amount.toLocaleString('vi-VN')} đ`;
+}
