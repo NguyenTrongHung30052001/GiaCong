@@ -6,7 +6,6 @@ import {
   RefreshCw,
   Search,
   Upload,
-  Wrench,
   X,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -378,9 +377,11 @@ export function App() {
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-sm">
-              <Wrench className="h-5 w-5" />
-            </div>
+            <img
+              src="/apple-touch-icon.png"
+              alt="Logo Quản Lý Đơn Hàng Gia Công"
+              className="h-11 w-11 shrink-0 rounded-xl object-cover shadow-sm ring-2 ring-indigo-100"
+            />
             <div>
               <h1 className="text-base font-bold text-slate-900 sm:text-xl">
                 Quản Lý Đơn Hàng Gia Công
