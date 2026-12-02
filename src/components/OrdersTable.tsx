@@ -1,8 +1,6 @@
 import { AlertCircle, Clock, Edit2, Trash2 } from 'lucide-react';
 import {
-  ORDER_STATUSES,
   type Order,
-  type OrderStatus,
   STATUS_CONFIG,
   calculateOrderPrice,
   formatCurrencyVN,
@@ -14,35 +12,27 @@ import {
 
 interface OrdersTableProps {
   orders: Order[];
-  updatingId: string | null;
   onEdit: (order: Order) => void;
   onDelete: (order: Order) => void;
-  onStatusChange: (order: Order, newStatus: OrderStatus) => void;
 }
 
 function getCategoryBadgeClass(phanLoai: string): string {
   switch (phanLoai.trim()) {
     case '2.5':
-      return 'bg-violet-100 text-violet-700 border-violet-200';
+      return 'bg-violet-50 text-violet-700 border-violet-200/80';
     case '4':
-      return 'bg-sky-100 text-sky-700 border-sky-200';
+      return 'bg-sky-50 text-sky-700 border-sky-200/80';
     case '6':
-      return 'bg-emerald-100 text-emerald-700 border-emerald-200';
+      return 'bg-emerald-50 text-emerald-700 border-emerald-200/80';
     default:
-      return 'bg-slate-100 text-slate-800 border-slate-200';
+      return 'bg-slate-50 text-slate-700 border-slate-200';
   }
 }
 
-export function OrdersTable({
-  orders,
-  updatingId,
-  onEdit,
-  onDelete,
-  onStatusChange,
-}: OrdersTableProps) {
+export function OrdersTable({ orders, onEdit, onDelete }: OrdersTableProps) {
   if (orders.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center shadow-xs">
+      <div className="rounded-2xl border border-dashed border-slate-300 bg-white/90 p-12 text-center shadow-xs">
         <p className="text-base font-semibold text-slate-700">
           Không có đơn hàng nào phù hợp
         </p>
@@ -62,11 +52,11 @@ export function OrdersTable({
   return (
     <>
       {/* Desktop Table */}
-      <div className="hidden overflow-hidden rounded-2xl border border-indigo-100 bg-white shadow-sm md:block">
+      <div className="hidden overflow-hidden rounded-2xl border border-slate-200/80 bg-white/95 shadow-xs md:block">
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-sm">
             <thead>
-              <tr className="border-b border-indigo-100 bg-gradient-to-r from-indigo-50/90 via-purple-50/70 to-sky-50/90 text-[11px] font-bold uppercase tracking-wider text-indigo-900/70">
+              <tr className="border-b border-slate-200/80 bg-slate-50/90 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                 <th className="px-4 py-3.5">Ngày nhận</th>
                 <th className="px-4 py-3.5">Ngày giao</th>
                 <th className="px-4 py-3.5">Phân loại</th>
@@ -82,15 +72,14 @@ export function OrdersTable({
                 const overdue = isOverdue(order);
                 const dueToday = isDueToday(order);
                 const statusCfg = STATUS_CONFIG[order.trang_thai];
-                const isUpdating = updatingId === order.id;
                 const unitPrice = getUnitPrice(order.phan_loai);
                 const amount = calculateOrderPrice(order);
 
                 return (
                   <tr
                     key={order.id}
-                    className={`transition hover:bg-slate-50/80 ${
-                      overdue ? 'bg-rose-50/30' : ''
+                    className={`transition hover:bg-indigo-50/30 ${
+                      overdue ? 'bg-rose-50/25' : ''
                     }`}
                   >
                     <td className="whitespace-nowrap px-4 py-3.5 font-medium text-slate-700">
@@ -112,7 +101,7 @@ export function OrdersTable({
                         {overdue && (
                           <span
                             title="Quá hạn giao"
-                            className="inline-flex items-center gap-0.5 rounded-md bg-rose-100 px-1.5 py-0.5 text-[11px] font-medium text-rose-700"
+                            className="inline-flex items-center gap-0.5 rounded-md bg-rose-100/80 px-1.5 py-0.5 text-[11px] font-medium text-rose-700"
                           >
                             <AlertCircle className="h-3 w-3" />
                             Trễ
@@ -121,7 +110,7 @@ export function OrdersTable({
                         {dueToday && (
                           <span
                             title="Hạn giao hôm nay"
-                            className="inline-flex items-center gap-0.5 rounded-md bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-700"
+                            className="inline-flex items-center gap-0.5 rounded-md bg-amber-100/80 px-1.5 py-0.5 text-[11px] font-medium text-amber-700"
                           >
                             <Clock className="h-3 w-3" />
                             Hôm nay
@@ -131,21 +120,21 @@ export function OrdersTable({
                     </td>
                     <td className="px-4 py-3.5">
                       <span
-                        className={`inline-flex items-center rounded-lg border px-2.5 py-1 text-xs font-bold ${getCategoryBadgeClass(
+                        className={`inline-flex items-center rounded-lg border px-2.5 py-1 text-xs font-semibold ${getCategoryBadgeClass(
                           order.phan_loai
                         )}`}
                       >
                         {order.phan_loai}
                       </span>
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3.5 text-right font-semibold tabular-nums text-slate-900">
+                    <td className="whitespace-nowrap px-4 py-3.5 text-right font-semibold tabular-nums text-slate-800">
                       {order.so_luong.toLocaleString('vi-VN')}
                     </td>
                     <td
                       className="whitespace-nowrap px-4 py-3.5 text-right tabular-nums"
                       title={`Đơn giá: ${unitPrice.toLocaleString('vi-VN')} đ`}
                     >
-                      <span className="font-semibold text-indigo-700">
+                      <span className="font-semibold text-indigo-600">
                         {formatCurrencyVN(amount)}
                       </span>
                       <span className="block text-[11px] text-slate-400">
@@ -153,25 +142,14 @@ export function OrdersTable({
                       </span>
                     </td>
                     <td className="whitespace-nowrap px-4 py-3.5">
-                      <select
-                        value={order.trang_thai}
-                        disabled={isUpdating}
-                        onChange={(e) =>
-                          onStatusChange(order, e.target.value as OrderStatus)
-                        }
-                        aria-label="Đổi trạng thái đơn hàng"
-                        className={`cursor-pointer rounded-full border px-2.5 py-1 text-xs font-medium transition focus:ring-2 focus:ring-indigo-500/20 focus:outline-none disabled:opacity-50 ${statusCfg.badgeClass}`}
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${statusCfg.badgeClass}`}
                       >
-                        {ORDER_STATUSES.map((st) => (
-                          <option
-                            key={st}
-                            value={st}
-                            className="bg-white text-slate-900"
-                          >
-                            {STATUS_CONFIG[st].label}
-                          </option>
-                        ))}
-                      </select>
+                        <span
+                          className={`h-1.5 w-1.5 rounded-full ${statusCfg.dotClass}`}
+                        />
+                        {statusCfg.label}
+                      </span>
                     </td>
                     <td className="max-w-xs px-4 py-3.5 text-slate-600">
                       <p className="line-clamp-2 whitespace-pre-line">
@@ -205,10 +183,13 @@ export function OrdersTable({
               })}
             </tbody>
             <tfoot>
-              <tr className="border-t border-slate-200 bg-slate-50/90 font-semibold text-slate-900">
-                <td colSpan={3} className="px-4 py-3 text-xs uppercase tracking-wider text-slate-500">
+              <tr className="border-t border-slate-200/80 bg-slate-50/90 font-semibold text-slate-800">
+                <td
+                  colSpan={3}
+                  className="px-4 py-3 text-xs uppercase tracking-wider text-slate-500"
+                >
                   <span className="inline-flex items-center gap-2">
-                    <span className="rounded-full bg-indigo-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                    <span className="rounded-full bg-indigo-500/90 px-2 py-0.5 text-[10px] font-bold text-white">
                       Total
                     </span>
                     Tổng cộng ({orders.length} đơn)
@@ -217,7 +198,7 @@ export function OrdersTable({
                 <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">
                   {totalQty.toLocaleString('vi-VN')}
                 </td>
-                <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-indigo-700">
+                <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-indigo-600">
                   {formatCurrencyVN(totalAmount)}
                 </td>
                 <td colSpan={3} />
@@ -233,16 +214,17 @@ export function OrdersTable({
           const overdue = isOverdue(order);
           const dueToday = isDueToday(order);
           const statusCfg = STATUS_CONFIG[order.trang_thai];
-          const isUpdating = updatingId === order.id;
           const unitPrice = getUnitPrice(order.phan_loai);
           const amount = calculateOrderPrice(order);
 
           return (
             <div
               key={order.id}
-              className={`rounded-2xl border border-l-4 bg-white p-4 shadow-xs ${
+              className={`rounded-2xl border border-l-4 bg-white/95 p-4 shadow-xs ${
                 statusCfg.cardBorderClass
-              } ${overdue ? 'border-rose-200 bg-rose-50/20' : 'border-slate-200/90'}`}
+              } ${
+                overdue ? 'border-rose-200 bg-rose-50/20' : 'border-slate-200/80'
+              }`}
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
@@ -254,49 +236,39 @@ export function OrdersTable({
                     {order.phan_loai}
                   </span>
                   {overdue && (
-                    <span className="inline-flex items-center gap-0.5 rounded-md bg-rose-100 px-1.5 py-0.5 text-[11px] font-medium text-rose-700">
+                    <span className="inline-flex items-center gap-0.5 rounded-md bg-rose-100/80 px-1.5 py-0.5 text-[11px] font-medium text-rose-700">
                       <AlertCircle className="h-3 w-3" />
                       Trễ
                     </span>
                   )}
                   {dueToday && (
-                    <span className="inline-flex items-center gap-0.5 rounded-md bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-700">
+                    <span className="inline-flex items-center gap-0.5 rounded-md bg-amber-100/80 px-1.5 py-0.5 text-[11px] font-medium text-amber-700">
                       <Clock className="h-3 w-3" />
                       Hôm nay
                     </span>
                   )}
                 </div>
 
-                <select
-                  value={order.trang_thai}
-                  disabled={isUpdating}
-                  onChange={(e) =>
-                    onStatusChange(order, e.target.value as OrderStatus)
-                  }
-                  className={`rounded-full border px-2.5 py-1 text-xs font-medium ${statusCfg.badgeClass}`}
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${statusCfg.badgeClass}`}
                 >
-                  {ORDER_STATUSES.map((st) => (
-                    <option
-                      key={st}
-                      value={st}
-                      className="bg-white text-slate-900"
-                    >
-                      {STATUS_CONFIG[st].label}
-                    </option>
-                  ))}
-                </select>
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${statusCfg.dotClass}`}
+                  />
+                  {statusCfg.label}
+                </span>
               </div>
 
-              <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-3 text-xs">
+              <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl bg-slate-50/90 p-3 text-xs">
                 <div>
                   <span className="text-slate-400">Số lượng</span>
-                  <p className="mt-0.5 text-sm font-bold text-slate-900 tabular-nums">
+                  <p className="mt-0.5 text-sm font-bold text-slate-800 tabular-nums">
                     {order.so_luong.toLocaleString('vi-VN')}
                   </p>
                 </div>
                 <div className="text-right">
                   <span className="text-slate-400">Giá tiền (×{unitPrice}đ)</span>
-                  <p className="mt-0.5 text-sm font-bold text-indigo-700 tabular-nums">
+                  <p className="mt-0.5 text-sm font-bold text-indigo-600 tabular-nums">
                     {formatCurrencyVN(amount)}
                   </p>
                 </div>

@@ -14,6 +14,7 @@ import { StatusStats } from './components/StatusStats';
 import { ORDERS_TABLE, supabase } from './lib/supabase';
 import {
   DEFAULT_CATEGORIES,
+  ORDER_STATUSES,
   type Order,
   type OrderInput,
   type OrderStatus,
@@ -58,6 +59,9 @@ export function App() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedStatus, setSelectedStatus] = useState<OrderStatus | 'all'>(
+    'all'
+  );
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [sortBy, setSortBy] = useState<SortOption>('ngay_nhan_desc');
 
@@ -68,7 +72,6 @@ export function App() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingOrder, setEditingOrder] = useState<Order | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [updatingId, setUpdatingId] = useState<string | null>(null);
 
   const fetchOrders = useCallback(async () => {
     setLoading(true);
@@ -113,6 +116,9 @@ export function App() {
     const q = searchQuery.trim().toLowerCase();
 
     const list = orders.filter((order) => {
+      if (selectedStatus !== 'all' && order.trang_thai !== selectedStatus) {
+        return false;
+      }
       if (selectedCategory !== 'all' && order.phan_loai !== selectedCategory) {
         return false;
       }
@@ -156,6 +162,7 @@ export function App() {
     });
   }, [
     orders,
+    selectedStatus,
     selectedCategory,
     dateField,
     dateFrom,
@@ -175,6 +182,7 @@ export function App() {
   );
 
   const hasActiveFilters =
+    selectedStatus !== 'all' ||
     selectedCategory !== 'all' ||
     Boolean(searchQuery) ||
     Boolean(dateFrom) ||
@@ -257,38 +265,6 @@ export function App() {
     setEditingOrder(null);
   };
 
-  const handleQuickStatusChange = async (
-    order: Order,
-    newStatus: OrderStatus
-  ) => {
-    if (order.trang_thai === newStatus) return;
-    setUpdatingId(order.id);
-    setErrorMessage(null);
-
-    const payload: Partial<OrderInput> = {
-      trang_thai: newStatus,
-      ...(newStatus === 'đã giao' ? { ngay_giao: getTodayISO() } : {}),
-    };
-
-    const { data, error } = await supabase
-      .from(ORDERS_TABLE)
-      .update(payload)
-      .eq('id', order.id)
-      .select()
-      .single();
-
-    if (error) {
-      setErrorMessage(`Không thể đổi trạng thái: ${error.message}`);
-      setUpdatingId(null);
-      return;
-    }
-
-    setOrders((prev) =>
-      prev.map((item) => (item.id === order.id ? (data as Order) : item))
-    );
-    setUpdatingId(null);
-  };
-
   const handleDeleteOrder = async (order: Order) => {
     const confirmed = window.confirm(
       `Bạn có chắc muốn xóa đơn "${order.phan_loai}" (SL: ${order.so_luong}, nhận ngày ${formatDateVN(order.ngay_nhan)})?`
@@ -310,18 +286,18 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-50/80 via-purple-50/40 to-sky-50/80">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50/35 to-sky-50/40">
       {/* Header */}
-      <header className="sticky top-0 z-30 border-b border-indigo-100/80 bg-white/85 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-white/85 backdrop-blur-md">
         <div className="flex w-full flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
             <img
               src="/apple-touch-icon.png"
               alt="Logo Quản Lý Đơn Hàng Gia Công"
-              className="h-11 w-11 shrink-0 rounded-xl object-cover shadow-sm ring-2 ring-indigo-200"
+              className="h-11 w-11 shrink-0 rounded-xl object-cover shadow-xs ring-2 ring-indigo-100"
             />
             <div>
-              <h1 className="bg-gradient-to-r from-indigo-700 via-violet-700 to-fuchsia-600 bg-clip-text text-base font-extrabold text-transparent sm:text-xl">
+              <h1 className="text-base font-bold text-slate-800 sm:text-xl">
                 Quản Lý Đơn Hàng Gia Công
               </h1>
               <p className="text-xs text-slate-500">
@@ -335,7 +311,7 @@ export function App() {
               type="button"
               onClick={handleOpenCreate}
               disabled={needsSetup}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 px-4 py-2 text-xs font-semibold text-white shadow-md shadow-indigo-500/25 transition hover:brightness-110 disabled:opacity-50 sm:px-5 sm:py-2.5 sm:text-sm"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-indigo-700 disabled:opacity-50 sm:px-5 sm:py-2.5 sm:text-sm"
             >
               <Plus className="h-4 w-4" />
               Thêm đơn hàng
@@ -380,8 +356,8 @@ export function App() {
                       onClick={() => setSelectedCategory('all')}
                       className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
                         selectedCategory === 'all'
-                          ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-xs'
-                          : 'border border-slate-200 bg-slate-50 text-slate-600 hover:bg-indigo-50 hover:text-indigo-700'
+                          ? 'border border-indigo-300 bg-indigo-50 text-indigo-700'
+                          : 'border border-slate-200 bg-slate-50 text-slate-600 hover:bg-indigo-50/50 hover:text-indigo-700'
                       }`}
                     >
                       Tất cả
@@ -397,14 +373,30 @@ export function App() {
                         }
                         className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
                           selectedCategory === cat
-                            ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-xs'
-                            : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-indigo-50 hover:text-indigo-700'
+                            ? 'border border-indigo-300 bg-indigo-50 text-indigo-700'
+                            : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-indigo-50/50 hover:text-indigo-700'
                         }`}
                       >
                         {cat}
                       </button>
                     ))}
                   </div>
+
+                  <select
+                    value={selectedStatus}
+                    onChange={(e) =>
+                      setSelectedStatus(e.target.value as OrderStatus | 'all')
+                    }
+                    aria-label="Lọc theo trạng thái"
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 focus:border-indigo-400 focus:outline-none sm:w-auto"
+                  >
+                    <option value="all">Tất cả trạng thái</option>
+                    {ORDER_STATUSES.map((st) => (
+                      <option key={st} value={st}>
+                        {STATUS_CONFIG[st].label}
+                      </option>
+                    ))}
+                  </select>
 
                   <select
                     value={sortBy}
@@ -506,6 +498,7 @@ export function App() {
                   <button
                     type="button"
                     onClick={() => {
+                      setSelectedStatus('all');
                       setSelectedCategory('all');
                       setSearchQuery('');
                       setDateFrom('');
@@ -542,10 +535,8 @@ export function App() {
             ) : (
               <OrdersTable
                 orders={filteredOrders}
-                updatingId={updatingId}
                 onEdit={handleOpenEdit}
                 onDelete={(o) => void handleDeleteOrder(o)}
-                onStatusChange={(o, st) => void handleQuickStatusChange(o, st)}
               />
             )}
           </>

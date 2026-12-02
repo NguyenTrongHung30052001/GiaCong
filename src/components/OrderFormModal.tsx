@@ -93,11 +93,10 @@ export function OrderFormModal({
       return;
     }
 
+    const finalTrangThai: OrderStatus = editingOrder ? trangThai : 'chưa làm';
     const finalNgayGiao = editingOrder
-      ? ngayGiao || (trangThai === 'đã giao' ? getTodayISO() : null)
-      : trangThai === 'đã giao'
-        ? getTodayISO()
-        : null;
+      ? ngayGiao || (finalTrangThai === 'đã giao' ? getTodayISO() : null)
+      : null;
 
     if (finalNgayGiao && finalNgayGiao < ngayNhan) {
       setError('Ngày giao không thể trước ngày nhận.');
@@ -109,16 +108,16 @@ export function OrderFormModal({
       ngay_giao: finalNgayGiao,
       phan_loai: trimmedCategory,
       so_luong: parsedQty,
-      trang_thai: trangThai,
+      trang_thai: finalTrangThai,
       ghi_chu: ghiChu.trim(),
     });
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
-      <div className="w-full max-w-lg rounded-2xl border border-indigo-100 bg-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-slate-100 bg-gradient-to-r from-indigo-50/80 via-purple-50/50 to-white px-6 py-4 rounded-t-2xl">
-          <h2 className="text-lg font-bold text-slate-900">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-xs">
+      <div className="w-full max-w-lg rounded-2xl border border-slate-200/80 bg-white shadow-2xl">
+        <div className="flex items-center justify-between rounded-t-2xl border-b border-slate-100 bg-slate-50/70 px-6 py-4">
+          <h2 className="text-lg font-bold text-slate-800">
             {editingOrder ? 'Cập nhật đơn hàng gia công' : 'Thêm đơn hàng mới'}
           </h2>
           <button
@@ -183,17 +182,17 @@ export function OrderFormModal({
                     onClick={() => setPhanLoai(cat)}
                     className={`relative flex flex-col items-center justify-center rounded-xl border-2 px-3 py-3 transition ${
                       active
-                        ? 'border-indigo-600 bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/25'
-                        : 'border-slate-200 bg-slate-50/80 text-slate-700 hover:border-indigo-300 hover:bg-indigo-50/50'
+                        ? 'border-indigo-500 bg-indigo-50/90 text-indigo-700 shadow-xs'
+                        : 'border-slate-200 bg-slate-50/70 text-slate-700 hover:border-indigo-200 hover:bg-indigo-50/40'
                     }`}
                   >
                     {active && (
-                      <Check className="absolute top-1.5 right-1.5 h-3.5 w-3.5 text-white/90" />
+                      <Check className="absolute top-1.5 right-1.5 h-3.5 w-3.5 text-indigo-600" />
                     )}
                     <span className="text-base font-bold">{cat}</span>
                     <span
                       className={`text-[11px] font-medium ${
-                        active ? 'text-indigo-100' : 'text-slate-400'
+                        active ? 'text-indigo-500' : 'text-slate-400'
                       }`}
                     >
                       {priceHint}/cái
@@ -204,7 +203,11 @@ export function OrderFormModal({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div
+            className={`grid grid-cols-1 gap-4 ${
+              editingOrder ? 'sm:grid-cols-2' : ''
+            }`}
+          >
             <div>
               <label className="mb-1.5 block text-sm font-semibold text-slate-700">
                 Số lượng <span className="text-rose-500">*</span>
@@ -217,28 +220,30 @@ export function OrderFormModal({
                 onChange={(e) => setSoLuong(e.target.value)}
                 placeholder="Nhập số lượng..."
                 required
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/15 focus:outline-none"
               />
             </div>
 
-            <div>
-              <label className="mb-1.5 block text-sm font-semibold text-slate-700">
-                Trạng thái <span className="text-rose-500">*</span>
-              </label>
-              <select
-                value={trangThai}
-                onChange={(e) =>
-                  handleStatusChange(e.target.value as OrderStatus)
-                }
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
-              >
-                {ORDER_STATUSES.map((status) => (
-                  <option key={status} value={status}>
-                    {STATUS_CONFIG[status].label}
-                  </option>
-                ))}
-              </select>
-            </div>
+            {editingOrder && (
+              <div>
+                <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                  Trạng thái <span className="text-rose-500">*</span>
+                </label>
+                <select
+                  value={trangThai}
+                  onChange={(e) =>
+                    handleStatusChange(e.target.value as OrderStatus)
+                  }
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-900 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/15 focus:outline-none"
+                >
+                  {ORDER_STATUSES.map((status) => (
+                    <option key={status} value={status}>
+                      {STATUS_CONFIG[status].label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
           </div>
 
           <div>
@@ -250,7 +255,7 @@ export function OrderFormModal({
               value={ghiChu}
               onChange={(e) => setGhiChu(e.target.value)}
               placeholder="Tên khách hàng, kích thước, vật liệu, yêu cầu kỹ thuật..."
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/15 focus:outline-none"
             />
           </div>
 
@@ -259,14 +264,14 @@ export function OrderFormModal({
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+              className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
             >
               Hủy
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 px-5 py-2 text-sm font-semibold text-white shadow-md shadow-indigo-500/25 transition hover:brightness-110 disabled:opacity-50"
+              className="rounded-xl bg-indigo-600 px-5 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700 disabled:opacity-50"
             >
               {isSubmitting
                 ? 'Đang lưu...'
