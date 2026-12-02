@@ -6,6 +6,7 @@ import {
   X,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { DatePickerField } from './components/DatePickerField';
 import { OrderFormModal } from './components/OrderFormModal';
 import { OrdersTable } from './components/OrdersTable';
 import { SetupGuide } from './components/SetupGuide';
@@ -309,18 +310,18 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-100/80 via-slate-50 to-slate-50">
+    <div className="min-h-screen bg-gradient-to-br from-indigo-50/80 via-purple-50/40 to-sky-50/80">
       {/* Header */}
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/85 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      <header className="sticky top-0 z-30 border-b border-indigo-100/80 bg-white/85 backdrop-blur-md">
+        <div className="flex w-full flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
             <img
               src="/apple-touch-icon.png"
               alt="Logo Quản Lý Đơn Hàng Gia Công"
-              className="h-11 w-11 shrink-0 rounded-xl object-cover shadow-sm ring-2 ring-indigo-100"
+              className="h-11 w-11 shrink-0 rounded-xl object-cover shadow-sm ring-2 ring-indigo-200"
             />
             <div>
-              <h1 className="text-base font-bold text-slate-900 sm:text-xl">
+              <h1 className="bg-gradient-to-r from-indigo-700 via-violet-700 to-fuchsia-600 bg-clip-text text-base font-extrabold text-transparent sm:text-xl">
                 Quản Lý Đơn Hàng Gia Công
               </h1>
               <p className="text-xs text-slate-500">
@@ -334,7 +335,7 @@ export function App() {
               type="button"
               onClick={handleOpenCreate}
               disabled={needsSetup}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:opacity-50 sm:px-4 sm:text-sm"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 px-4 py-2 text-xs font-semibold text-white shadow-md shadow-indigo-500/25 transition hover:brightness-110 disabled:opacity-50 sm:px-5 sm:py-2.5 sm:text-sm"
             >
               <Plus className="h-4 w-4" />
               Thêm đơn hàng
@@ -344,7 +345,7 @@ export function App() {
       </header>
 
       {/* Main Content */}
-      <main className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6">
+      <main className="w-full space-y-5 px-4 py-6 sm:px-6 lg:px-8">
         {errorMessage && (
           <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
             {errorMessage}
@@ -358,42 +359,58 @@ export function App() {
             <StatusStats orders={orders} />
 
             {/* Filter & Search Toolbar */}
-            <div className="space-y-3 rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs sm:p-4">
+            <div className="space-y-3 rounded-2xl border border-indigo-100/90 bg-white/90 p-3.5 shadow-sm backdrop-blur-xs sm:p-4">
               <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                 <div className="relative flex-1">
-                  <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-indigo-400" />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Tìm theo phân loại, ghi chú, trạng thái..."
-                    className="w-full rounded-xl border border-slate-200 py-2 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
+                    className="w-full rounded-xl border border-slate-200 bg-white py-2 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
-                  <div className="flex items-center gap-1.5">
-                    <Filter className="hidden h-4 w-4 shrink-0 text-slate-400 sm:block" />
-                    <select
-                      value={selectedCategory}
-                      onChange={(e) => setSelectedCategory(e.target.value)}
-                      aria-label="Lọc theo phân loại"
-                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-indigo-500 focus:outline-none sm:w-auto"
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Filter className="hidden h-4 w-4 shrink-0 text-indigo-500 sm:block" />
+                    <button
+                      type="button"
+                      onClick={() => setSelectedCategory('all')}
+                      className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                        selectedCategory === 'all'
+                          ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-xs'
+                          : 'border border-slate-200 bg-slate-50 text-slate-600 hover:bg-indigo-50 hover:text-indigo-700'
+                      }`}
                     >
-                      <option value="all">Tất cả phân loại</option>
-                      {existingCategories.map((cat) => (
-                        <option key={cat} value={cat}>
-                          {cat}
-                        </option>
-                      ))}
-                    </select>
+                      Tất cả
+                    </button>
+                    {existingCategories.map((cat) => (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() =>
+                          setSelectedCategory(
+                            selectedCategory === cat ? 'all' : cat
+                          )
+                        }
+                        className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                          selectedCategory === cat
+                            ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-xs'
+                            : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-indigo-50 hover:text-indigo-700'
+                        }`}
+                      >
+                        {cat}
+                      </button>
+                    ))}
                   </div>
 
                   <select
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value as SortOption)}
                     aria-label="Sắp xếp"
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-indigo-500 focus:outline-none sm:w-auto"
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 focus:border-indigo-500 focus:outline-none sm:w-auto"
                   >
                     <option value="ngay_nhan_desc">Ngày nhận: Mới nhất</option>
                     <option value="ngay_nhan_asc">Ngày nhận: Cũ nhất</option>
@@ -407,7 +424,7 @@ export function App() {
               {/* Date Range Filter */}
               <div className="flex flex-col gap-2.5 border-t border-slate-100 pt-3 lg:flex-row lg:items-center lg:justify-between">
                 <div className="flex flex-wrap items-center gap-2">
-                  <div className="flex items-center gap-1.5 text-xs font-medium text-slate-600">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-600">
                     <Calendar className="h-4 w-4 text-indigo-500" />
                     <span>Lọc ngày:</span>
                   </div>
@@ -415,27 +432,29 @@ export function App() {
                     value={dateField}
                     onChange={(e) => setDateField(e.target.value as DateField)}
                     aria-label="Chọn loại ngày để lọc"
-                    className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none"
+                    className="rounded-xl border border-slate-200 bg-indigo-50/60 px-3 py-2 text-xs font-semibold text-indigo-800 focus:border-indigo-500 focus:outline-none"
                   >
                     <option value="ngay_nhan">Ngày nhận</option>
                     <option value="ngay_giao">Ngày giao</option>
                   </select>
 
                   <div className="flex flex-wrap items-center gap-2">
-                    <input
-                      type="date"
+                    <DatePickerField
                       value={dateFrom}
-                      onChange={(e) => setDateFrom(e.target.value)}
-                      aria-label="Từ ngày"
-                      className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-slate-700 focus:border-indigo-500 focus:outline-none"
+                      onChange={setDateFrom}
+                      placeholder="Từ ngày"
+                      isClearable
+                      className="w-36 sm:w-40"
                     />
-                    <span className="text-xs text-slate-400">đến</span>
-                    <input
-                      type="date"
+                    <span className="text-xs font-medium text-slate-400">
+                      đến
+                    </span>
+                    <DatePickerField
                       value={dateTo}
-                      onChange={(e) => setDateTo(e.target.value)}
-                      aria-label="Đến ngày"
-                      className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-slate-700 focus:border-indigo-500 focus:outline-none"
+                      onChange={setDateTo}
+                      placeholder="Đến ngày"
+                      isClearable
+                      className="w-36 sm:w-40"
                     />
                   </div>
                 </div>

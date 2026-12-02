@@ -1,7 +1,83 @@
 @import "tailwindcss";
+@import "react-datepicker/dist/react-datepicker.css";
 
 @layer base {
   body {
     font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   }
+}
+
+/* Custom styling for react-datepicker */
+.react-datepicker-wrapper {
+  width: 100%;
+}
+
+.react-datepicker-popper {
+  z-index: 70 !important;
+}
+
+.react-datepicker {
+  font-family: 'Inter', system-ui, sans-serif !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 1rem !important;
+  box-shadow: 0 20px 25px -5px rgb(15 23 42 / 0.12), 0 8px 10px -6px rgb(15 23 42 / 0.08) !important;
+  overflow: hidden;
+}
+
+.react-datepicker__header {
+  background: linear-gradient(135deg, #eef2ff 0%, #f5f3ff 100%) !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  padding-top: 0.75rem !important;
+}
+
+.react-datepicker__current-month {
+  color: #1e1b4b !important;
+  font-weight: 600 !important;
+  font-size: 0.875rem !important;
+}
+
+.react-datepicker__day-name {
+  color: #6366f1 !important;
+  font-weight: 600 !important;
+  font-size: 0.75rem !important;
+}
+
+.react-datepicker__day--selected,
+.react-datepicker__day--keyboard-selected {
+  background: linear-gradient(135deg, #4f46e5, #7c3aed) !important;
+  color: #ffffff !important;
+  border-radius: 0.5rem !important;
+  font-weight: 600 !important;
+}
+
+.react-datepicker__day:hover {
+  background-color: #eef2ff !important;
+  border-radius: 0.5rem !important;
+}
+
+.react-datepicker__day--today {
+  font-weight: 700 !important;
+  color: #4f46e5 !important;
+}
+
+.react-datepicker__day--selected.react-datepicker__day--today {
+  color: #ffffff !important;
+}
+
+.react-datepicker__today-button {
+  background: #f8fafc !important;
+  border-top: 1px solid #e2e8f0 !important;
+  color: #4f46e5 !important;
+  font-weight: 600 !important;
+  font-size: 0.8rem !important;
+  padding: 0.5rem !important;
+}
+
+.react-datepicker__close-icon::after {
+  background-color: #94a3b8 !important;
+  font-size: 11px !important;
+}
+
+.react-datepicker__close-icon:hover::after {
+  background-color: #64748b !important;
 }

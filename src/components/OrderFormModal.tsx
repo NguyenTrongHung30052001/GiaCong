@@ -1,4 +1,4 @@
-import { X } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import { type FormEvent, useEffect, useState } from 'react';
 import {
   DEFAULT_CATEGORIES,
@@ -9,6 +9,7 @@ import {
   STATUS_CONFIG,
   getTodayISO,
 } from '../types/order';
+import { DatePickerField } from './DatePickerField';
 
 interface OrderFormModalProps {
   isOpen: boolean;
@@ -29,7 +30,7 @@ export function OrderFormModal({
 }: OrderFormModalProps) {
   const [ngayNhan, setNgayNhan] = useState(getTodayISO());
   const [ngayGiao, setNgayGiao] = useState('');
-  const [phanLoai, setPhanLoai] = useState('');
+  const [phanLoai, setPhanLoai] = useState(DEFAULT_CATEGORIES[0]);
   const [soLuong, setSoLuong] = useState('');
   const [trangThai, setTrangThai] = useState<OrderStatus>('chưa làm');
   const [ghiChu, setGhiChu] = useState('');
@@ -41,7 +42,7 @@ export function OrderFormModal({
     if (editingOrder) {
       setNgayNhan(editingOrder.ngay_nhan || getTodayISO());
       setNgayGiao(editingOrder.ngay_giao || '');
-      setPhanLoai(editingOrder.phan_loai || '');
+      setPhanLoai(editingOrder.phan_loai || DEFAULT_CATEGORIES[0]);
       setSoLuong(String(editingOrder.so_luong ?? ''));
       setTrangThai(editingOrder.trang_thai || 'chưa làm');
       setGhiChu(editingOrder.ghi_chu || '');
@@ -57,8 +58,12 @@ export function OrderFormModal({
 
   if (!isOpen) return null;
 
-  const categorySuggestions = Array.from(
-    new Set([...DEFAULT_CATEGORIES, ...existingCategories])
+  const categoryButtons = Array.from(
+    new Set([
+      ...DEFAULT_CATEGORIES,
+      ...(editingOrder?.phan_loai ? [editingOrder.phan_loai] : []),
+      ...existingCategories,
+    ])
   ).filter(Boolean);
 
   const handleStatusChange = (nextStatus: OrderStatus) => {
@@ -80,7 +85,7 @@ export function OrderFormModal({
       return;
     }
     if (!trimmedCategory) {
-      setError('Vui lòng nhập phân loại gia công.');
+      setError('Vui lòng chọn phân loại gia công.');
       return;
     }
     if (!soLuong || !Number.isInteger(parsedQty) || parsedQty <= 0) {
@@ -111,15 +116,15 @@ export function OrderFormModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
-      <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white shadow-xl">
-        <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
-          <h2 className="text-lg font-semibold text-slate-900">
+      <div className="w-full max-w-lg rounded-2xl border border-indigo-100 bg-white shadow-2xl">
+        <div className="flex items-center justify-between border-b border-slate-100 bg-gradient-to-r from-indigo-50/80 via-purple-50/50 to-white px-6 py-4 rounded-t-2xl">
+          <h2 className="text-lg font-bold text-slate-900">
             {editingOrder ? 'Cập nhật đơn hàng gia công' : 'Thêm đơn hàng mới'}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-white hover:text-slate-600"
           >
             <X className="h-5 w-5" />
           </button>
@@ -127,7 +132,7 @@ export function OrderFormModal({
 
         <form onSubmit={handleSubmit} className="space-y-4 p-6">
           {error && (
-            <div className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700">
+            <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700">
               {error}
             </div>
           )}
@@ -138,72 +143,70 @@ export function OrderFormModal({
             }`}
           >
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-slate-700">
+              <label className="mb-1.5 block text-sm font-semibold text-slate-700">
                 Ngày nhận <span className="text-rose-500">*</span>
               </label>
-              <input
-                type="date"
+              <DatePickerField
                 value={ngayNhan}
-                onChange={(e) => setNgayNhan(e.target.value)}
-                required
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
+                onChange={setNgayNhan}
+                placeholder="Chọn ngày nhận"
               />
             </div>
 
             {editingOrder && (
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                <label className="mb-1.5 block text-sm font-semibold text-slate-700">
                   Ngày giao
                 </label>
-                <input
-                  type="date"
+                <DatePickerField
                   value={ngayGiao}
-                  onChange={(e) => setNgayGiao(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
+                  onChange={setNgayGiao}
+                  placeholder="Chọn ngày giao"
+                  isClearable
                 />
               </div>
             )}
           </div>
 
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-slate-700">
+            <label className="mb-2 block text-sm font-semibold text-slate-700">
               Phân loại <span className="text-rose-500">*</span>
             </label>
-            <input
-              type="text"
-              list="category-suggestions"
-              value={phanLoai}
-              onChange={(e) => setPhanLoai(e.target.value)}
-              placeholder="Chọn 2.5, 4, 6 hoặc nhập phân loại khác..."
-              required
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
-            />
-            <datalist id="category-suggestions">
-              {categorySuggestions.map((cat) => (
-                <option key={cat} value={cat} />
-              ))}
-            </datalist>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {categorySuggestions.slice(0, 6).map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setPhanLoai(cat)}
-                  className={`rounded-md border px-2.5 py-0.5 text-xs font-medium transition ${
-                    phanLoai === cat
-                      ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
-                      : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
-                  }`}
-                >
-                  {cat}
-                </button>
-              ))}
+            <div className="grid grid-cols-3 gap-2.5">
+              {categoryButtons.map((cat) => {
+                const active = phanLoai === cat;
+                const priceHint = cat === '2.5' ? '600đ' : '500đ';
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setPhanLoai(cat)}
+                    className={`relative flex flex-col items-center justify-center rounded-xl border-2 px-3 py-3 transition ${
+                      active
+                        ? 'border-indigo-600 bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/25'
+                        : 'border-slate-200 bg-slate-50/80 text-slate-700 hover:border-indigo-300 hover:bg-indigo-50/50'
+                    }`}
+                  >
+                    {active && (
+                      <Check className="absolute top-1.5 right-1.5 h-3.5 w-3.5 text-white/90" />
+                    )}
+                    <span className="text-base font-bold">{cat}</span>
+                    <span
+                      className={`text-[11px] font-medium ${
+                        active ? 'text-indigo-100' : 'text-slate-400'
+                      }`}
+                    >
+                      {priceHint}/cái
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-slate-700">
+              <label className="mb-1.5 block text-sm font-semibold text-slate-700">
                 Số lượng <span className="text-rose-500">*</span>
               </label>
               <input
@@ -214,12 +217,12 @@ export function OrderFormModal({
                 onChange={(e) => setSoLuong(e.target.value)}
                 placeholder="Nhập số lượng..."
                 required
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-slate-700">
+              <label className="mb-1.5 block text-sm font-semibold text-slate-700">
                 Trạng thái <span className="text-rose-500">*</span>
               </label>
               <select
@@ -227,7 +230,7 @@ export function OrderFormModal({
                 onChange={(e) =>
                   handleStatusChange(e.target.value as OrderStatus)
                 }
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
               >
                 {ORDER_STATUSES.map((status) => (
                   <option key={status} value={status}>
@@ -239,7 +242,7 @@ export function OrderFormModal({
           </div>
 
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-slate-700">
+            <label className="mb-1.5 block text-sm font-semibold text-slate-700">
               Ghi chú
             </label>
             <textarea
@@ -247,7 +250,7 @@ export function OrderFormModal({
               value={ghiChu}
               onChange={(e) => setGhiChu(e.target.value)}
               placeholder="Tên khách hàng, kích thước, vật liệu, yêu cầu kỹ thuật..."
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
             />
           </div>
 
@@ -256,14 +259,14 @@ export function OrderFormModal({
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+              className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
             >
               Hủy
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-xs transition hover:bg-indigo-700 disabled:opacity-50"
+              className="rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 px-5 py-2 text-sm font-semibold text-white shadow-md shadow-indigo-500/25 transition hover:brightness-110 disabled:opacity-50"
             >
               {isSubmitting
                 ? 'Đang lưu...'
