@@ -115,11 +115,3 @@ export function calculateOrderPrice(
 export function formatCurrencyVN(amount: number): string {
   return `${amount.toLocaleString('vi-VN')} đ`;
 }
-
-/** Chuỗi QR dạng a^^b^^c^^d^^e^^... -> lấy phần tử thứ 4 (d) làm phân loại */
-export function extractCategoryFromQr(qrText: string): string | null {
-  const parts = qrText.split('^^');
-  if (parts.length < 4) return null;
-  const value = parts[3].trim();
-  return value || null;
-}
