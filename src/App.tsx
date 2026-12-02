@@ -4,9 +4,11 @@ import {
   Plus,
   RefreshCw,
   Search,
+  Upload,
   Wrench,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ImportModal } from './components/ImportModal';
 import { OrderFormModal } from './components/OrderFormModal';
 import { OrdersTable } from './components/OrdersTable';
 import { SetupGuide } from './components/SetupGuide';
@@ -53,8 +55,10 @@ export function App() {
   const [sortBy, setSortBy] = useState<SortOption>('ngay_nhan_desc');
 
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [editingOrder, setEditingOrder] = useState<Order | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
   const fetchOrders = useCallback(async () => {
@@ -317,6 +321,17 @@ export function App() {
 
             <button
               type="button"
+              onClick={() => setIsImportModalOpen(true)}
+              disabled={needsSetup}
+              title="Nhập dữ liệu cũ từ file CSV"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+            >
+              <Upload className="h-4 w-4" />
+              <span className="hidden sm:inline">Nhập CSV</span>
+            </button>
+
+            <button
+              type="button"
               onClick={handleExportCSV}
               disabled={filteredOrders.length === 0}
               title="Xuất file CSV"
@@ -453,6 +468,31 @@ export function App() {
           setEditingOrder(null);
         }}
         onSubmit={handleSaveOrder}
+      />
+
+      <ImportModal
+        isOpen={isImportModalOpen}
+        isImporting={isImporting}
+        onClose={() => setIsImportModalOpen(false)}
+        onImport={async (rows) => {
+          setIsImporting(true);
+          setErrorMessage(null);
+
+          const { data, error } = await supabase
+            .from(ORDERS_TABLE)
+            .insert(rows)
+            .select();
+
+          if (error) {
+            setErrorMessage(`Không thể nhập dữ liệu: ${error.message}`);
+            setIsImporting(false);
+            return;
+          }
+
+          setOrders((prev) => [...((data as Order[]) || []), ...prev]);
+          setIsImporting(false);
+          setIsImportModalOpen(false);
+        }}
       />
     </div>
   );
