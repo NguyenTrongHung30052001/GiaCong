@@ -15,10 +15,10 @@ import {
   formatDateVN,
 } from '../types/order';
 import {
-  type ParsedCsvRow,
-  downloadCsvTemplate,
-  parseOrdersCsv,
-} from '../utils/csv';
+  type ParsedImportRow,
+  downloadExcelTemplate,
+  parseOrdersExcel,
+} from '../utils/excel';
 
 interface ImportModalProps {
   isOpen: boolean;
@@ -35,11 +35,14 @@ export function ImportModal({
 }: ImportModalProps) {
   const [defaultStatus, setDefaultStatus] = useState<OrderStatus>('đã giao');
   const [fileName, setFileName] = useState<string>('');
-  const [rawText, setRawText] = useState<string>('');
-  const [parsedRows, setParsedRows] = useState<ParsedCsvRow[]>([]);
+  const [fileBuffer, setFileBuffer] = useState<ArrayBuffer | null>(null);
+  const [parsedRows, setParsedRows] = useState<ParsedImportRow[]>([]);
 
   const validRows = useMemo(
-    () => parsedRows.filter((r): r is ParsedCsvRow & { data: OrderInput } => r.data !== null),
+    () =>
+      parsedRows.filter(
+        (r): r is ParsedImportRow & { data: OrderInput } => r.data !== null
+      ),
     [parsedRows]
   );
   const errorRows = useMemo(
@@ -53,23 +56,23 @@ export function ImportModal({
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const text = await file.text();
+    const buffer = await file.arrayBuffer();
     setFileName(file.name);
-    setRawText(text);
-    setParsedRows(parseOrdersCsv(text, defaultStatus));
+    setFileBuffer(buffer);
+    setParsedRows(parseOrdersExcel(buffer, defaultStatus));
     e.target.value = '';
   };
 
   const handleDefaultStatusChange = (status: OrderStatus) => {
     setDefaultStatus(status);
-    if (rawText) {
-      setParsedRows(parseOrdersCsv(rawText, status));
+    if (fileBuffer) {
+      setParsedRows(parseOrdersExcel(fileBuffer, status));
     }
   };
 
   const handleReset = () => {
     setFileName('');
-    setRawText('');
+    setFileBuffer(null);
     setParsedRows([]);
   };
 
@@ -90,10 +93,10 @@ export function ImportModal({
             </div>
             <div>
               <h2 className="text-lg font-semibold text-slate-900">
-                Nhập dữ liệu cũ từ file CSV
+                Nhập dữ liệu cũ từ file Excel (.xlsx)
               </h2>
               <p className="text-xs text-slate-500">
-                Hỗ trợ ngày dạng DD/MM/YYYY hoặc YYYY-MM-DD (mở sửa bằng Excel dễ dàng)
+                Hỗ trợ file .xlsx, .xls, .csv — ngày dạng DD/MM/YYYY hoặc ô ngày Excel
               </p>
             </div>
           </div>
@@ -112,18 +115,18 @@ export function ImportModal({
           <div className="grid grid-cols-1 gap-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4 sm:grid-cols-2">
             <div>
               <p className="text-sm font-medium text-slate-800">
-                1. Tải file mẫu (.csv)
+                1. Tải file Excel mẫu (.xlsx)
               </p>
               <p className="mt-0.5 text-xs text-slate-500">
                 Gồm các cột: Ngày nhận, Ngày giao, Phân loại, Số lượng, Trạng thái, Ghi chú.
               </p>
               <button
                 type="button"
-                onClick={downloadCsvTemplate}
+                onClick={downloadExcelTemplate}
                 className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-white px-3 py-1.5 text-xs font-medium text-indigo-700 shadow-xs transition hover:bg-indigo-50"
               >
                 <Download className="h-3.5 w-3.5" />
-                Tải template mẫu (.csv)
+                Tải template mẫu (.xlsx)
               </button>
             </div>
 
@@ -154,14 +157,14 @@ export function ImportModal({
           <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-white px-6 py-6 text-center transition hover:border-indigo-400 hover:bg-indigo-50/30">
             <Upload className="h-7 w-7 text-indigo-500" />
             <p className="mt-2 text-sm font-medium text-slate-700">
-              {fileName ? `Đã chọn: ${fileName}` : 'Chọn file .csv để tải lên'}
+              {fileName ? `Đã chọn: ${fileName}` : 'Chọn file Excel (.xlsx) để tải lên'}
             </p>
             <p className="mt-1 text-xs text-slate-500">
-              Hoặc kéo thả file CSV đã điền dữ liệu vào đây
+              Hỗ trợ .xlsx, .xls và .csv
             </p>
             <input
               type="file"
-              accept=".csv,text/csv"
+              accept=".xlsx,.xls,.csv"
               onChange={(e) => void handleFileChange(e)}
               className="hidden"
             />
