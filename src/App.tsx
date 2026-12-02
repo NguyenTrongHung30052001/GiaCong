@@ -517,7 +517,7 @@ export function App() {
                 )}
               </div>
 
-              <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-indigo-200/80 bg-indigo-50/80 px-3.5 py-1.5 text-xs shadow-2xs">
+              <div className="inline-flex flex-wrap items-center gap-2 rounded-2xl border border-indigo-200/80 bg-indigo-50/80 px-3.5 py-2 text-xs shadow-2xs sm:rounded-full sm:py-1.5">
                 <span className="rounded-full bg-indigo-500/90 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
                   Total
                 </span>

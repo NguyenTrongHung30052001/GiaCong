@@ -55,13 +55,13 @@ export function StatusStats({ orders }: StatusStatsProps) {
         </div>
       </div>
 
-      <div className="rounded-2xl border border-sky-100/90 bg-white/90 p-4 shadow-xs sm:p-5">
+      <div className="col-span-2 rounded-2xl border border-sky-100/90 bg-white/90 p-4 shadow-xs sm:p-5 lg:col-span-1">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
               Doanh thu (ban đầu)
             </p>
-            <p className="mt-1 truncate text-xl font-bold text-slate-800 sm:text-2xl">
+            <p className="mt-1 text-xl font-bold text-slate-800 sm:text-2xl">
               {formatCurrencyVN(totalGross)}
             </p>
             <p className="mt-0.5 text-[11px] text-slate-400">
@@ -74,21 +74,21 @@ export function StatusStats({ orders }: StatusStatsProps) {
         </div>
       </div>
 
-      <div className="rounded-2xl border border-violet-200/70 bg-gradient-to-br from-indigo-50/70 via-violet-50/50 to-white p-4 shadow-xs sm:p-5">
+      <div className="col-span-2 rounded-2xl border border-violet-200/70 bg-gradient-to-br from-indigo-50/70 via-violet-50/50 to-white p-4 shadow-xs sm:p-5 lg:col-span-1">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
               <span className="inline-flex items-center rounded-full bg-indigo-500/90 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
                 Total
               </span>
-              <p className="truncate text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                 Sau thuế (-10%)
               </p>
             </div>
-            <p className="mt-1 truncate text-xl font-bold text-indigo-700 sm:text-2xl">
+            <p className="mt-1 text-xl font-bold text-indigo-700 sm:text-2xl">
               {formatCurrencyVN(totalNet)}
             </p>
-            <p className="mt-0.5 truncate text-[11px] text-rose-500/80">
+            <p className="mt-0.5 text-[11px] text-rose-500/80">
               Thuế 10%: -{formatCurrencyVN(totalTax)}
             </p>
           </div>
