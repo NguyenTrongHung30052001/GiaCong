@@ -77,17 +77,7 @@ export const STATUS_CONFIG: Record<
   },
 };
 
-export const DEFAULT_CATEGORIES = [
-  'CNC',
-  'Tiện',
-  'Phay',
-  'Cắt Laser',
-  'Chấn',
-  'Hàn',
-  'Sơn tĩnh điện',
-  'Xi mạ',
-  'Mài',
-];
+export const DEFAULT_CATEGORIES = ['2.5', '4', '6'];
 
 export function formatDateVN(dateStr: string | null): string {
   if (!dateStr) return '—';

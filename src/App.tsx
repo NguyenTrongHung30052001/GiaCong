@@ -13,6 +13,7 @@ import { SetupGuide } from './components/SetupGuide';
 import { StatusStats } from './components/StatusStats';
 import { ORDERS_TABLE, supabase } from './lib/supabase';
 import {
+  DEFAULT_CATEGORIES,
   type Order,
   type OrderInput,
   type OrderStatus,
@@ -86,8 +87,11 @@ export function App() {
   }, [fetchOrders]);
 
   const existingCategories = useMemo(() => {
-    const set = new Set(orders.map((o) => o.phan_loai).filter(Boolean));
-    return Array.from(set).sort((a, b) => a.localeCompare(b, 'vi'));
+    const custom = orders
+      .map((o) => o.phan_loai)
+      .filter((c): c is string => Boolean(c) && !DEFAULT_CATEGORIES.includes(c))
+      .sort((a, b) => a.localeCompare(b, 'vi'));
+    return Array.from(new Set([...DEFAULT_CATEGORIES, ...custom]));
   }, [orders]);
 
   const filteredOrders = useMemo(() => {

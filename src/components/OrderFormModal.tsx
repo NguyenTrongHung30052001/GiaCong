@@ -48,7 +48,7 @@ export function OrderFormModal({
     } else {
       setNgayNhan(getTodayISO());
       setNgayGiao('');
-      setPhanLoai('');
+      setPhanLoai(DEFAULT_CATEGORIES[0]);
       setSoLuong('1');
       setTrangThai('chưa làm');
       setGhiChu('');
@@ -58,7 +58,7 @@ export function OrderFormModal({
   if (!isOpen) return null;
 
   const categorySuggestions = Array.from(
-    new Set([...existingCategories, ...DEFAULT_CATEGORIES])
+    new Set([...DEFAULT_CATEGORIES, ...existingCategories])
   ).filter(Boolean);
 
   const handleSubmit = async (e: FormEvent) => {
@@ -154,7 +154,7 @@ export function OrderFormModal({
               list="category-suggestions"
               value={phanLoai}
               onChange={(e) => setPhanLoai(e.target.value)}
-              placeholder="Ví dụ: CNC, Tiện, Phay, Cắt Laser..."
+              placeholder="Chọn 2.5, 4, 6 hoặc nhập phân loại khác..."
               required
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
             />
